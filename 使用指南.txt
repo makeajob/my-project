@@ -1,0 +1,138 @@
+========================================
+YOLOv8-CBAM 项目使用指南
+========================================
+
+【项目概述】
+本项目将 CBAM 注意力机制集成到 YOLOv8 模型中，用于提升目标检测性能。
+
+【文件说明】
+
+1. 核心模块文件：
+   - cbam_module.py          : CBAM 注意力机制的核心实现
+   - patch_ultralytics.py    : Ultralytics 框架补丁（无需修改源码）
+   - yolov8n-cbam.yaml       : YOLOv8n-CBAM 模型配置文件
+
+2. 训练和测试脚本：
+   - train_yolov8_cbam.py    : 模型训练脚本
+   - compare_experiments.py  : 对比实验脚本
+   - test_cbam_integration.py: 集成测试脚本
+   - quick_start.py          : 快速开始示例
+
+3. 文档文件：
+   - README.md               : 项目说明（英文）
+   - 项目说明.md            : 项目说明（中文详细版）
+   - modify_ultralytics_guide.md: Ultralytics 源码修改指南
+
+4. 其他：
+   - requirements.txt        : 项目依赖
+   - userinput.py           : 用户输入脚本
+
+【快速开始步骤】
+
+步骤 1: 安装依赖
+   pip install -r requirements.txt
+
+步骤 2: 测试集成（可选但推荐）
+   python test_cbam_integration.py
+
+步骤 3: 准备数据集配置文件
+   创建 YAML 格式的数据集配置文件，例如 coco128.yaml
+   格式参考 Ultralytics 官方文档
+
+步骤 4: 开始训练
+   python train_yolov8_cbam.py
+   
+   或者修改 train_yolov8_cbam.py 中的参数：
+   - data: 你的数据集配置文件路径
+   - epochs: 训练轮数
+   - batch: 批次大小
+   - device: 训练设备（'cuda' 或 'cpu'）
+
+步骤 5: 运行对比实验（训练完成后）
+   python compare_experiments.py
+
+【代码逻辑说明】
+
+1. CBAM 模块工作原理：
+   - 通道注意力：通过全局池化和 MLP 网络学习通道权重
+   - 空间注意力：通过通道维度的池化和卷积学习空间权重
+   - 串联使用：先应用通道注意力，再应用空间注意力
+
+2. 为什么能提升性能：
+   - 通道注意力突出重要特征通道，抑制无关通道
+   - 空间注意力聚焦关键区域，抑制背景干扰
+   - 在特征融合节点添加，优化多尺度特征表示
+   - 特别有助于小目标和复杂背景场景的检测
+
+3. 集成方式：
+   - 使用补丁（patch）方式，无需修改 Ultralytics 源码
+   - 将 CBAM 模块注册到 ultralytics.nn.modules.block 模块
+   - YAML 配置文件中直接使用 CBAM 关键字
+
+【实验报告要点】
+
+改进方法：
+1. 实现标准 CBAM 模块（通道注意力 + 空间注意力）
+2. 在 Neck 部分的 4 个特征融合节点后插入 CBAM
+3. 使用补丁方式集成到 Ultralytics 框架
+
+对比指标：
+- mAP50: IoU=0.5 时的平均精度
+- mAP50-95: IoU=0.5-0.95 的平均精度
+- 参数量 (M)
+- 计算量 (GFLOPs)
+- 推理速度 (FPS)
+
+预期结果：
+- mAP 指标提升（特别是小目标检测）
+- 参数量和计算量略有增加
+- 推理速度可能略有下降
+
+【常见问题】
+
+Q: 如何修改 CBAM 参数？
+A: 在 yolov8n-cbam.yaml 中修改 [reduction, kernel_size] 参数
+
+Q: 可以在其他位置插入 CBAM 吗？
+A: 可以，修改 YAML 配置文件，在需要的位置添加 CBAM 模块
+
+Q: 训练很慢怎么办？
+A: 
+   - 减小 batch size
+   - 减小图像尺寸
+   - 使用 GPU 训练
+   - 减少训练轮数进行快速测试
+
+Q: 如何查看模型结构？
+A: 
+   - 使用 quick_start.py
+   - 或者在代码中使用 print(model.model)
+
+【技术细节】
+
+CBAM 参数说明：
+- reduction: 通道压缩比例（默认 16），越小参数越多但可能效果更好
+- kernel_size: 空间注意力卷积核大小（3 或 7），7 更适合大目标
+
+插入位置选择：
+- 选择特征融合节点（C2f 之后）
+- 在不同尺度（P3, P4, P5）上都添加
+- 有助于多尺度特征优化
+
+【进一步改进方向】
+
+1. 尝试不同的插入位置
+2. 调整 reduction 和 kernel_size 参数
+3. 在 Backbone 部分也添加注意力机制
+4. 使用其他注意力机制（如 SE-Net, ECA-Net 等）进行对比
+
+【参考文献】
+
+CBAM: Convolutional Block Attention Module
+Woo, S., Park, J., Lee, J. Y., & Kweon, I. S. (2018)
+ECCV 2018
+
+========================================
+祝实验顺利！
+========================================
+
